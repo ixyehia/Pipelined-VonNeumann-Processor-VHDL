@@ -63,7 +63,7 @@ Cyclone V 5CSEMA5F31C6, default settings, static-prediction build:
 | tag [`submitted`](../../tree/submitted) | 1 bit per cycle | 16.1 Lite | **432** | 619 | 131,072 | 0 |
 
 The project was ranked by ALMs, so the version we submitted shifted one bit per cycle. The barrel shifter costs about
-90 ALMs (434 → 522 on Quartus 20.1) and makes every shift a single cycle; the rest of the design is the same.
+90 ALMs (432 → 522 on Quartus 20.1) and makes every shift a single cycle; the rest of the design is the same.
 
 <img src="docs/flow_summary.png" alt="Quartus flow summary of the submitted version" width="480">
 
