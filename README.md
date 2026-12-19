@@ -250,4 +250,4 @@ docs/       report, schematic (drawio and PNG), Quartus flow summary
 - Yehia Mahmoud Yehia
 - Ahmed Hamdy Mahmoud
 
-Team 19, CMPS 301 Computer Architecture, Cairo University, Fall 2026.
+Team 19, Computer Architecture, Cairo University, Fall 2026.
