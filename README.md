@@ -9,11 +9,11 @@ A 6-stage pipelined, 32-bit processor with a single shared memory (Von-Neumann),
 Cyclone V FPGA. It handles data, control and structural hazards in hardware, supports software and hardware
 interrupts, and has an optional 2-bit dynamic branch predictor.
 
-Built for **CMPS 301 - Computer Architecture**, Cairo University, Fall 2026 (Phase 2: implementation), by Team 19.
+Built for the **Computer Architecture** course at Cairo University, Fall 2026 (Phase 2: implementation), by Team 19.
 
 ![Processor schematic](docs/schematic.png)
 
-*Full datapath and control. The editable source is [`docs/CMPS301_Phase2_Processor.drawio`](docs/CMPS301_Phase2_Processor.drawio).
+*Full datapath and control. The editable source is [`docs/Phase2_Processor.drawio`](docs/Phase2_Processor.drawio).
 The design report [`docs/phase2_t19.docx`](docs/phase2_t19.docx) is the one we submitted, for the bit-serial
 shifter; everything else in it matches this code.*
 

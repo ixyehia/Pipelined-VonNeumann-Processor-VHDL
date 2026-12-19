@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assembler for the Team 19 CMPS301 processor.
+"""Assembler for the Team 19 processor.
 
     python assembler.py program.asm [-o out] [--dec] [-l]
 
