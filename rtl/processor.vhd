@@ -67,6 +67,10 @@ architecture rtl of processor is
     signal imm_in   : word;
 
     signal rf_q, rf_q2, a_f, b_f, b_s, alu_r : word;
+    signal alu_c0 : std_logic;
+    signal a_rev, sh_w : word;
+    signal sh_in, sh_out : unsigned(32 downto 0);
+    signal sh_amt : natural range 0 to 31;
     signal fwd, fwd2 : sel2;
     signal alu_c, alu_n, alu_z, x_load, x_lpc : std_logic;
     signal ea_mask, x12 : addr12;
@@ -239,24 +243,37 @@ begin
         m_val  when "10",
         rf_q   when others;
 
+    -- Port B reads Rsrc2, the source of every one-register instruction too.
     with x.bsel select b_s <=
         de_imm  when "01",
         in_port when "10",
-        b_f     when "11",
-        a_f     when others;
+        b_f     when others;
 
     u_alu : entity work.alu
         port map (
             a    => a_f,
+            sh   => sh_w,
             b    => b_s,
             xsel => x.xsel,
             ysel => x.ysel,
             cin  => x.cin,
             r    => alu_r,
-            c    => alu_c,
+            c    => alu_c0,
             n    => alu_n,
             z    => alu_z
         );
+
+    -- One barrel shifter (left) for SHL and SHR by Imm[4:0] in one cycle: SHR
+    -- reverses the bits on the way in, and the ALU reverses them back (xsel 10).
+    -- Bit 32 is the last bit shifted out, the C flag of SHL.
+    g_arev : for i in 0 to 31 generate
+        a_rev(i) <= a_f(31 - i);
+    end generate;
+    sh_amt <= to_integer(unsigned(de_imm(4 downto 0))) when (x.xsel(1) xor x.xsel(0)) = '1' else 0;
+    sh_in  <= '0' & unsigned(a_rev) when x.xsel = "10" else '0' & unsigned(a_f);
+    sh_out <= shift_left(sh_in, sh_amt);
+    sh_w   <= std_logic_vector(sh_out(31 downto 0));
+    alu_c  <= sh_out(32) when x.xsel = "01" else alu_c0;
 
     ea_mask <= (others => x.ea_a);
     x_lpc   <= x.mem and not x.wr and not x.regwr;

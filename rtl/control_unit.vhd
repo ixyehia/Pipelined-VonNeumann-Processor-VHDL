@@ -4,9 +4,8 @@ use work.cpu_pkg.all;
 
 -- d: what Decode needs from the instruction in IF/ID.
 -- x: datapath controls, decoded at the start of EX1 from the (opcode, phase) pair
---    carried in ID/EX1. ph is the micro-op number of SWAP and INT, or "shift by
---    zero" for SHL/SHR. ADD, SUB, AND, CMP and STD read both registers and always
---    arrive with ph = 1.
+--    carried in ID/EX1. ph is the micro-op number of SWAP and INT. ADD, SUB, AND,
+--    CMP and STD read both registers and always arrive with ph = 1.
 entity control_unit is
     port (
         d_op : in  opcode;
@@ -46,8 +45,6 @@ begin
                 v.is_swap := '1';
             when OP_SHL | OP_SHR =>
                 v.reads    := '1';
-                v.multi    := '1';
-                v.is_shift := '1';
             when OP_CALL =>
                 v.uncond     := '1';
                 v.stack_word := '1';
@@ -94,6 +91,8 @@ begin
             when OP_MOV =>
                 v.regwr := '1';
             when OP_SWAP =>
+                v.xsel  := "00";
+                v.ysel  := "11";
                 v.regwr := '1';
                 v.swap2 := x_ph;
             when OP_PUSH =>
@@ -138,13 +137,13 @@ begin
                 v.fl_c  := '1';
                 v.regwr := '1';
             when OP_SHL =>
-                v.xsel  := "00";
-                v.ysel  := x_ph & x_ph;
+                v.xsel  := "01";
+                v.ysel  := "11";
                 v.fl_nz := '1';
                 v.fl_c  := '1';
                 v.regwr := '1';
             when OP_SHR =>
-                v.xsel  := '0' & not x_ph;
+                v.xsel  := "10";
                 v.ysel  := "11";
                 v.fl_nz := '1';
                 v.regwr := '1';

@@ -4,14 +4,15 @@ use ieee.numeric_std.all;
 use work.cpu_pkg.all;
 
 -- Every operation goes through one 32-bit adder: r = X + Y + cin.
---   xsel: 00 A, 01 A >> 1, 1- zero
+--   xsel: 0- shifter (A itself when the amount is 0), 10 shifter bit-reversed (SHR), 11 zero
 --   ysel: 00 B, 01 not B, 10 A and B, 11 zero
--- A is register port A; B is port A, Imm, IN.PORT or register port B (Rsrc2).
--- SUB is A + not B + 1 (c is returned as
--- borrow), SHL is A + A and SHR is A >> 1, one bit per micro-op.
+-- A is register port A; B is Imm, IN.PORT or register port B (Rsrc2).
+-- SUB is A + not B + 1 (c is returned as borrow). SHL and SHR come from the
+-- barrel shifter in processor.vhd, with Y = zero.
 entity alu is
     port (
         a    : in  word;
+        sh   : in  word;
         b    : in  word;
         xsel : in  sel2;
         ysel : in  sel2;
@@ -24,16 +25,20 @@ entity alu is
 end entity alu;
 
 architecture rtl of alu is
-    signal x, y, res : word;
+    signal x, y, res, sh_rev : word;
     signal ci  : unsigned(0 downto 0);
     signal sum : unsigned(32 downto 0);
     signal sub : std_logic;
 begin
 
+    g_rev : for i in 0 to 31 generate
+        sh_rev(i) <= sh(31 - i);
+    end generate;
+
     with xsel select x <=
-        a                    when "00",
-        '0' & a(31 downto 1) when "01",
-        (others => '0')      when others;
+        sh_rev          when "10",
+        (others => '0') when "11",
+        sh              when others;
 
     with ysel select y <=
         b               when "00",

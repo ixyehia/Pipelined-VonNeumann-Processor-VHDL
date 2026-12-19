@@ -13,8 +13,9 @@ Built for **CMPS 301 - Computer Architecture**, Cairo University, Fall 2026 (Pha
 
 ![Processor schematic](docs/schematic.png)
 
-*Full datapath and control. The editable source is [`docs/CMPS301_Phase2_Processor.drawio`](docs/CMPS301_Phase2_Processor.drawio);
-the design report is [`docs/phase2_t19.docx`](docs/phase2_t19.docx).*
+*Full datapath and control. The editable source is [`docs/CMPS301_Phase2_Processor.drawio`](docs/CMPS301_Phase2_Processor.drawio).
+The design report [`docs/phase2_t19.docx`](docs/phase2_t19.docx) is the one we submitted, for the bit-serial
+shifter; everything else in it matches this code.*
 
 ---
 
@@ -42,8 +43,9 @@ the design report is [`docs/phase2_t19.docx`](docs/phase2_t19.docx).*
 - **Register file in flip-flops:** R0–R7, two read ports, read at the start of Execute-1. Write-back writes it on
   the falling edge, so Execute-1 sees the new value in the same cycle and Write-back needs no forwarding.
 - **Full forwarding** from Execute-2 and Memory for both operands, and a one-cycle stall for load-use.
-- **Small ALU:** one 32-bit adder does ADD, SUB, CMP, INC, IADD, AND, NOT and the moves. SHL and SHR shift one bit
-  per cycle, which keeps the design small.
+- **Small ALU with a barrel shifter:** one 32-bit adder does ADD, SUB, CMP, INC, IADD, AND, NOT and the moves. One
+  left barrel shifter in Execute-1 feeds the adder's X input, so SHL and SHR take a single cycle for any amount
+  (SHR reverses the bits on the way in and out, and the carry of SHL is the shifter's bit 32).
 - **Compact control:** ID/EX1 carries only the opcode and a phase bit. Execute-1 decodes them again, which takes
   6 bits instead of 26.
 - **Branches:** JMP and CALL are redirected in Decode. JZ, JN and JC are predicted not taken (static) or by a
@@ -53,13 +55,19 @@ the design report is [`docs/phase2_t19.docx`](docs/phase2_t19.docx).*
 
 ## Results
 
-Quartus Prime 16.1 Lite, Cyclone V 5CSEMA5F31C6, default settings, static-prediction build:
+Cyclone V 5CSEMA5F31C6, default settings, static-prediction build:
 
-| Logic (ALMs) | Registers | Block memory bits | DSP blocks |
-|:---:|:---:|:---:|:---:|
-| **432** | 619 | 131,072 | 0 |
+| Version | Shifts | Quartus | ALMs | Registers | Block memory bits | DSP blocks |
+|---|---|:---:|:---:|:---:|:---:|:---:|
+| `main` (this code) | barrel shifter, 1 cycle | 20.1 Lite | **522** | 615 | 131,072 | 0 |
+| tag [`submitted`](../../tree/submitted) | 1 bit per cycle | 16.1 Lite | **432** | 619 | 131,072 | 0 |
 
-<img src="docs/flow_summary.png" alt="Quartus flow summary" width="480">
+The project was ranked by ALMs, so the version we submitted shifted one bit per cycle. The barrel shifter costs about
+90 ALMs (434 → 522 on Quartus 20.1) and makes every shift a single cycle; the rest of the design is the same.
+
+<img src="docs/flow_summary.png" alt="Quartus flow summary of the submitted version" width="480">
+
+*Quartus 16.1 flow summary of the submitted version.*
 
 ModelSim regression: every program in `tests/`, in the static and the dynamic build, with hardware interrupts at
 many different cycles. All **114 runs** match the instruction-level reference model, including the full
@@ -70,8 +78,8 @@ many different cycles. All **114 runs** match the instruction-level reference mo
 | Stage | What happens |
 |---|---|
 | **Fetch** | Next-PC priority: mispredict (correct PC) > boot / return / predicted jump (`mem_q`) > `PC + 1`. The instruction comes out of the synchronous memory one cycle later. |
-| **Decode** | Opcode decode, hazard detection, µop split (SWAP, INT, shifts), immediate and stack-word building, branch prediction, interrupt injection. |
-| **Execute-1** | Register file read (two ports) and forwarding, ALU, flags (CCR) and `OUT.PORT` written at the end of the stage. |
+| **Decode** | Opcode decode, hazard detection, µop split (SWAP, INT), immediate and stack-word building, branch prediction, interrupt injection. |
+| **Execute-1** | Register file read (two ports) and forwarding, barrel shifter and ALU, flags (CCR) and `OUT.PORT` written at the end of the stage. |
 | **Execute-2** | Branch resolution (the flag is cleared when the jump is taken), address calculation for LDD / STD (`Rsrc + offset`) and for the stack (SP), memory request. |
 | **Memory** | Load data on `mem_q`, write-back mux, PC load for RET / RTI / INT, flag restore for RTI. |
 | **Write-back** | MEM/WB register; the register file is written on the falling edge. |
@@ -127,7 +135,6 @@ Flags are `C N Z`. SP starts at `0xFFF`.
 | ALU → ALU | Forwarding from Execute-2 and Memory; Write-back writes on the falling edge | 0 |
 | Load-use (POP, LDD) | Stall Decode one cycle, then forward the load data from Memory | 1 (LDD: 0) |
 | Flags | Written at the end of Execute-1, read by jumps in Execute-2 | 0 |
-| SHL / SHR by n | n one-bit µops, each forwarded from Execute-2 | n − 1 |
 | Conditional jumps | Branch prediction, resolved in Execute-2 | 0 if right, 2 if wrong |
 | RET, RTI, INT, HLT | Fetch is blocked until the new PC is loaded in Memory | about 4 |
 
